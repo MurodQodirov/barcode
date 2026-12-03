@@ -6,7 +6,7 @@ Brauzerda matn yozib, qog‘oz o‘rtasiga chop etish. Ro‘yxatda No, Login, Pa
 
 1. Matnni yozing yoki ro‘yxatga No, Login, Parol, ID qo‘shing. Ro‘yxat shu brauzerda qoladi.
 2. Qog‘oz eni va bo‘yini millimetrda kiriting. Standart: 40×30. Chegara: eni 20–100, bo‘yi 15–80.
-3. **Chop etish** — bitta matn. **Hammasini chiqarish** — ro‘yxatdagi har bir yozuv alohida yorliq.
+3. **Chop etish** — bitta matn. **Barchasini chiqarish** — har bir yozuv alohida, maydon nomi bilan. **Barchasini chiqarish 2** — faqat qiymatlar.
 
 Chop etish oynasida:
 

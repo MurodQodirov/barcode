@@ -156,12 +156,17 @@
     }
 
     .crud-submit button,
-    #printAll {
+    .print-actions button {
       height: 42px;
       padding: 0 16px;
     }
 
-    #printAll { margin-top: 12px; }
+    .print-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
 
     button.ghost {
       background: #fff;
@@ -351,7 +356,10 @@
           <tbody id="list"></tbody>
         </table>
       </div>
-      <button id="printAll" class="ghost" type="button">Hammasini chiqarish</button>
+      <div class="print-actions">
+        <button id="printAll" class="ghost" type="button">Barchasini chiqarish</button>
+        <button id="printAllPlain" class="ghost" type="button">Barchasini chiqarish 2</button>
+      </div>
     </section>
   </div>
   <div class="batch" id="batch"></div>
@@ -519,12 +527,16 @@
       renderList();
     }
 
-    function recordText(rec) {
+    function recordText(rec, labeled) {
       var lines = [];
-      if (rec.no) lines.push('No: ' + rec.no);
-      if (rec.login) lines.push('Login: ' + rec.login);
-      if (rec.parol) lines.push('Parol: ' + rec.parol);
-      if (rec.ident) lines.push('ID: ' + rec.ident);
+      function add(name, value) {
+        if (!value) return;
+        lines.push(labeled ? name + ': ' + value : value);
+      }
+      add('No', rec.no);
+      add('Login', rec.login);
+      add('Parol', rec.parol);
+      add('ID', rec.ident);
       return lines.join('\n');
     }
 
@@ -544,12 +556,12 @@
       pageSize.textContent = '@page{size:' + w + 'mm ' + h + 'mm;margin:0;}';
     }
 
-    function printRecords(list) {
+    function printRecords(list, labeled) {
       var batch = document.getElementById('batch');
       batch.textContent = '';
       var pt = clamp(font.value, 6, 48, 14) + 'pt';
       list.forEach(function (rec) {
-        var value = recordText(rec);
+        var value = recordText(rec, labeled);
         if (!value) return;
         var label = document.createElement('div');
         label.className = 'label';
@@ -585,7 +597,10 @@
       renderList();
     });
     document.getElementById('printAll').addEventListener('click', function () {
-      printRecords(records);
+      printRecords(records, true);
+    });
+    document.getElementById('printAllPlain').addEventListener('click', function () {
+      printRecords(records, false);
     });
     listEl.addEventListener('click', function (event) {
       var button = event.target.closest('button');
