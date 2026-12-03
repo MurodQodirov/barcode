@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yorliq — markazda chop etish</title>
+  <style id="pageSize"></style>
+  <style>
+    :root {
+      --w: 40mm;
+      --h: 30mm;
+      --zoom: 3;
+      --ink: #14171a;
+      --muted: #5c656d;
+      --line: #e2e5e8;
+      --bg: #f4f5f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+      display: grid;
+      grid-template-columns: minmax(260px, 360px) 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .lead {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    label {
+      display: block;
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    textarea,
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      padding: 10px 12px;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      width: 100%;
+      height: 42px;
+      margin-top: 16px;
+      border: 0;
+      border-radius: 8px;
+      background: #14171a;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: #000; }
+
+    .hint {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .caption {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stage {
+      width: calc(var(--w) * var(--zoom));
+      height: calc(var(--h) * var(--zoom));
+    }
+
+    .label {
+      width: var(--w);
+      height: var(--h);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 1.2mm;
+      overflow: hidden;
+      background: #fff;
+      color: #000;
+      text-align: center;
+      border: 1px solid #d5d8dc;
+      transform: scale(var(--zoom));
+      transform-origin: top left;
+    }
+
+    .label-text {
+      max-width: 100%;
+      max-height: 100%;
+      overflow: hidden;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .label-text.is-empty {
+      color: #b0b6bc;
+      font-weight: 600;
+    }
+
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
+
+      .app {
+        display: block;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .ui, .caption { display: none !important; }
+
+      .stage {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: var(--w) !important;
+        height: var(--h) !important;
+        margin: 0;
+        padding: 0;
+      }
+
+      .label {
+        transform: none !important;
+        border: none !important;
+      }
+
+      .label-text.is-empty { visibility: hidden !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="ui">
+      <h1>Yorliq</h1>
+      <p class="lead">Yozgan matn qog‘ozning o‘rtasida, eni va bo‘yi bo‘yicha chiqadi.</p>
+      <label for="text">Matn</label>
+      <textarea id="text" placeholder="Masalan: Olma 12 000"></textarea>
+      <div class="row">
+        <div>
+          <label for="width">Eni, mm</label>
+          <input id="width" type="number" min="20" max="100" step="1" value="40">
+        </div>
+        <div>
+          <label for="height">Bo‘yi, mm</label>
+          <input id="height" type="number" min="15" max="80" step="1" value="30">
+        </div>
+        <div>
+          <label for="font">Shrift, pt</label>
+          <input id="font" type="number" min="6" max="48" step="1" value="14">
+        </div>
+      </div>
+      <button id="print" type="button">Chop etish</button>
+      <p class="hint">Chop etish oynasida qog‘oz shu o‘lchamda, masshtab 100%, chetlar 0 bo‘lsin. Sarlavha va altbilgini o‘chiring.</p>
+    </section>
+    <section>
+      <p class="caption" id="caption">40 × 30 mm</p>
+      <div class="stage">
+        <div class="label" id="label" aria-hidden="true">
+          <div class="label-text is-empty" id="labelText">Matn shu yerda</div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+    var text = document.getElementById('text');
+    var width = document.getElementById('width');
+    var height = document.getElementById('height');
+    var font = document.getElementById('font');
+    var labelText = document.getElementById('labelText');
+    var caption = document.getElementById('caption');
+    var pageSize = document.getElementById('pageSize');
+
+    function clamp(value, min, max, fallback) {
+      var n = Number(value);
+      if (!isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function render() {
+      var w = clamp(width.value, 20, 100, 40);
+      var h = clamp(height.value, 15, 80, 30);
+      var pt = clamp(font.value, 6, 48, 14);
+      var pxPerMm = 96 / 25.4;
+      var zoom = Math.min(4, Math.max(1.5, 360 / (w * pxPerMm)));
+      var root = document.documentElement.style;
+      root.setProperty('--w', w + 'mm');
+      root.setProperty('--h', h + 'mm');
+      root.setProperty('--zoom', String(Math.round(zoom * 100) / 100));
+      labelText.style.fontSize = pt + 'pt';
+      if (text.value) {
+        labelText.textContent = text.value;
+        labelText.classList.remove('is-empty');
+      } else {
+        labelText.textContent = 'Matn shu yerda';
+        labelText.classList.add('is-empty');
+      }
+      caption.textContent = w + ' × ' + h + ' mm';
+      pageSize.textContent = '@page{size:' + w + 'mm ' + h + 'mm;margin:0;}';
+    }
+
+    [text, width, height, font].forEach(function (el) {
+      el.addEventListener('input', render);
+      el.addEventListener('change', render);
+    });
+
+    document.getElementById('print').addEventListener('click', function () {
+      render();
+      window.print();
+    });
+
+    window.addEventListener('beforeprint', function () {
+      if (!text.value) labelText.textContent = '';
+    });
+    window.addEventListener('afterprint', render);
+    render();
+  </script>
+</body>
+</html>
