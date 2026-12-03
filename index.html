@@ -124,11 +124,6 @@
       overflow-wrap: anywhere;
     }
 
-    .label-text.is-empty {
-      color: #b0b6bc;
-      font-weight: 600;
-    }
-
     @media (max-width: 760px) {
       .app { grid-template-columns: 1fr; }
     }
@@ -163,8 +158,6 @@
         transform: none !important;
         border: none !important;
       }
-
-      .label-text.is-empty { visibility: hidden !important; }
     }
   </style>
 </head>
@@ -194,7 +187,7 @@
       <p class="caption" id="caption">40 × 30 mm</p>
       <div class="stage">
         <div class="label" id="label" aria-hidden="true">
-          <div class="label-text is-empty" id="labelText">Matn shu yerda</div>
+          <div class="label-text" id="labelText"></div>
         </div>
       </div>
     </section>
@@ -225,13 +218,7 @@
       root.setProperty('--h', h + 'mm');
       root.setProperty('--zoom', String(Math.round(zoom * 100) / 100));
       labelText.style.fontSize = pt + 'pt';
-      if (text.value) {
-        labelText.textContent = text.value;
-        labelText.classList.remove('is-empty');
-      } else {
-        labelText.textContent = 'Matn shu yerda';
-        labelText.classList.add('is-empty');
-      }
+      labelText.textContent = text.value;
       caption.textContent = w + ' × ' + h + ' mm';
       pageSize.textContent = '@page{size:' + w + 'mm ' + h + 'mm;margin:0;}';
     }
@@ -246,9 +233,7 @@
       window.print();
     });
 
-    window.addEventListener('beforeprint', function () {
-      if (!text.value) labelText.textContent = '';
-    });
+    window.addEventListener('beforeprint', render);
     window.addEventListener('afterprint', render);
     render();
   </script>
