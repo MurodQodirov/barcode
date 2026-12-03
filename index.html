@@ -26,7 +26,7 @@
     }
 
     .app {
-      max-width: 920px;
+      max-width: 1040px;
       margin: 0 auto;
       padding: 28px 20px 48px;
       display: grid;
@@ -38,6 +38,12 @@
     h1 {
       margin: 0 0 18px;
       font-size: 22px;
+      font-weight: 700;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
       font-weight: 700;
     }
 
@@ -72,9 +78,6 @@
     }
 
     button {
-      width: 100%;
-      height: 42px;
-      margin-top: 16px;
       border: 0;
       border-radius: 8px;
       background: #14171a;
@@ -85,6 +88,12 @@
     }
 
     button:hover { background: #000; }
+
+    #print {
+      width: 100%;
+      height: 42px;
+      margin-top: 16px;
+    }
 
     .caption {
       margin: 0 0 10px;
@@ -124,8 +133,86 @@
       overflow-wrap: anywhere;
     }
 
+    .records { grid-column: 1 / -1; }
+
+    .crud-fields {
+      display: grid;
+      grid-template-columns: 88px 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .crud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .crud-actions button {
+      height: 42px;
+      padding: 0 16px;
+    }
+
+    button.ghost {
+      background: #fff;
+      color: #14171a;
+      border: 1px solid #cfd3d7;
+    }
+
+    button.ghost:hover { background: #f4f5f6; }
+
+    .table-wrap {
+      margin-top: 16px;
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+      font-size: 14px;
+    }
+
+    th {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    tr.editing td { background: #f7f8f9; }
+
+    td.actions {
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    button.text {
+      height: auto;
+      margin-left: 8px;
+      padding: 4px 0;
+      background: transparent;
+      color: #14171a;
+      font-weight: 600;
+    }
+
+    button.text:hover { background: transparent; color: #000; }
+
+    .batch { display: none; }
+
     @media (max-width: 760px) {
       .app { grid-template-columns: 1fr; }
+      .crud-fields { grid-template-columns: 1fr 1fr; }
     }
 
     @media print {
@@ -144,6 +231,8 @@
 
       .ui, .caption { display: none !important; }
 
+      .batch { display: none !important; }
+
       .stage {
         position: fixed;
         left: 0;
@@ -157,6 +246,22 @@
       .label {
         transform: none !important;
         border: none !important;
+      }
+
+      body.printing-all .stage { display: none !important; }
+
+      body.printing-all .batch {
+        display: block !important;
+      }
+
+      body.printing-all .batch .label {
+        page-break-after: always;
+        break-after: page;
+      }
+
+      body.printing-all .batch .label:last-child {
+        page-break-after: auto;
+        break-after: auto;
       }
     }
   </style>
@@ -191,8 +296,50 @@
         </div>
       </div>
     </section>
+    <section class="records ui">
+      <h2>Ro‘yxat</h2>
+      <div class="crud-fields">
+        <div>
+          <label for="f-no">No</label>
+          <input id="f-no" autocomplete="off">
+        </div>
+        <div>
+          <label for="f-login">Login</label>
+          <input id="f-login" autocomplete="off">
+        </div>
+        <div>
+          <label for="f-parol">Parol</label>
+          <input id="f-parol" autocomplete="off">
+        </div>
+        <div>
+          <label for="f-id">ID</label>
+          <input id="f-id" autocomplete="off">
+        </div>
+      </div>
+      <div class="crud-actions">
+        <button id="save" type="button">Qo‘shish</button>
+        <button id="cancel" class="ghost" type="button" hidden>Bekor</button>
+        <button id="printAll" class="ghost" type="button">Hammasini chiqarish</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Login</th>
+              <th>Parol</th>
+              <th>ID</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="list"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
+  <div class="batch" id="batch"></div>
   <script>
+    var STORE = 'barcode.records.v1';
     var text = document.getElementById('text');
     var width = document.getElementById('width');
     var height = document.getElementById('height');
@@ -200,11 +347,162 @@
     var labelText = document.getElementById('labelText');
     var caption = document.getElementById('caption');
     var pageSize = document.getElementById('pageSize');
+    var listEl = document.getElementById('list');
+    var saveBtn = document.getElementById('save');
+    var cancelBtn = document.getElementById('cancel');
+    var fieldNo = document.getElementById('f-no');
+    var fieldLogin = document.getElementById('f-login');
+    var fieldParol = document.getElementById('f-parol');
+    var fieldId = document.getElementById('f-id');
+    var records = [];
+    var editing = null;
 
     function clamp(value, min, max, fallback) {
       var n = Number(value);
       if (!isFinite(n)) return fallback;
       return Math.min(max, Math.max(min, n));
+    }
+
+    function loadRecords() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(STORE) || '[]');
+        records = Array.isArray(raw) ? raw.filter(function (item) {
+          return item && typeof item === 'object' && item.uid;
+        }) : [];
+      } catch (e) {
+        records = [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORE, JSON.stringify(records));
+    }
+
+    function nextNo() {
+      var max = 0;
+      var any = false;
+      records.forEach(function (rec) {
+        if (/^\d+$/.test(String(rec.no || ''))) {
+          any = true;
+          max = Math.max(max, Number(rec.no));
+        }
+      });
+      if (any) return String(max + 1);
+      return records.length ? '' : '1';
+    }
+
+    function clearForm() {
+      fieldNo.value = nextNo();
+      fieldLogin.value = '';
+      fieldParol.value = '';
+      fieldId.value = '';
+    }
+
+    function setSaveLabel() {
+      saveBtn.textContent = editing ? 'Saqlash' : 'Qo‘shish';
+      cancelBtn.hidden = !editing;
+    }
+
+    function renderList() {
+      listEl.textContent = '';
+      records.forEach(function (rec) {
+        var tr = document.createElement('tr');
+        if (rec.uid === editing) tr.className = 'editing';
+        [rec.no, rec.login, rec.parol, rec.ident].forEach(function (value) {
+          var td = document.createElement('td');
+          td.textContent = value || '';
+          tr.appendChild(td);
+        });
+        var actions = document.createElement('td');
+        actions.className = 'actions';
+        actions.appendChild(rowButton('Tahrir', 'edit', rec.uid));
+        actions.appendChild(rowButton('O‘chirish', 'delete', rec.uid));
+        tr.appendChild(actions);
+        listEl.appendChild(tr);
+      });
+    }
+
+    function rowButton(label, action, uid) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text';
+      button.textContent = label;
+      button.setAttribute('data-act', action);
+      button.setAttribute('data-uid', uid);
+      return button;
+    }
+
+    function formValues() {
+      return {
+        no: fieldNo.value.trim(),
+        login: fieldLogin.value.trim(),
+        parol: fieldParol.value.trim(),
+        ident: fieldId.value.trim()
+      };
+    }
+
+    function onSave() {
+      var values = formValues();
+      if (!values.no && !values.login && !values.parol && !values.ident) return;
+      if (editing) {
+        records = records.map(function (rec) {
+          if (rec.uid !== editing) return rec;
+          return {
+            uid: rec.uid,
+            no: values.no,
+            login: values.login,
+            parol: values.parol,
+            ident: values.ident
+          };
+        });
+        editing = null;
+      } else {
+        records.push({
+          uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          no: values.no,
+          login: values.login,
+          parol: values.parol,
+          ident: values.ident
+        });
+      }
+      saveRecords();
+      clearForm();
+      setSaveLabel();
+      renderList();
+    }
+
+    function startEdit(uid) {
+      var rec = records.filter(function (item) { return item.uid === uid; })[0];
+      if (!rec) return;
+      editing = uid;
+      fieldNo.value = rec.no || '';
+      fieldLogin.value = rec.login || '';
+      fieldParol.value = rec.parol || '';
+      fieldId.value = rec.ident || '';
+      setSaveLabel();
+      renderList();
+      fieldLogin.focus();
+    }
+
+    function removeRec(uid) {
+      if (!window.confirm('O‘chirilsinmi?')) return;
+      records = records.filter(function (rec) { return rec.uid !== uid; });
+      if (editing === uid) {
+        editing = null;
+        clearForm();
+        setSaveLabel();
+      }
+      saveRecords();
+      renderList();
+    }
+
+    function recordText(rec) {
+      var lines = [];
+      if (rec.no) lines.push('No: ' + rec.no);
+      if (rec.login) lines.push('Login: ' + rec.login);
+      if (rec.parol) lines.push('Parol: ' + rec.parol);
+      if (rec.ident) lines.push('ID: ' + rec.ident);
+      return lines.join('\n');
     }
 
     function render() {
@@ -223,18 +521,74 @@
       pageSize.textContent = '@page{size:' + w + 'mm ' + h + 'mm;margin:0;}';
     }
 
+    function printRecords(list) {
+      var batch = document.getElementById('batch');
+      batch.textContent = '';
+      var pt = clamp(font.value, 6, 48, 14) + 'pt';
+      list.forEach(function (rec) {
+        var value = recordText(rec);
+        if (!value) return;
+        var label = document.createElement('div');
+        label.className = 'label';
+        var inner = document.createElement('div');
+        inner.className = 'label-text';
+        inner.style.fontSize = pt;
+        inner.textContent = value;
+        label.appendChild(inner);
+        batch.appendChild(label);
+      });
+      if (!batch.children.length) return;
+      render();
+      document.body.classList.add('printing-all');
+      window.print();
+    }
+
     [text, width, height, font].forEach(function (el) {
       el.addEventListener('input', render);
       el.addEventListener('change', render);
     });
 
     document.getElementById('print').addEventListener('click', function () {
+      document.body.classList.remove('printing-all');
       render();
       window.print();
     });
 
+    saveBtn.addEventListener('click', onSave);
+    cancelBtn.addEventListener('click', function () {
+      editing = null;
+      clearForm();
+      setSaveLabel();
+      renderList();
+    });
+    document.getElementById('printAll').addEventListener('click', function () {
+      printRecords(records);
+    });
+    listEl.addEventListener('click', function (event) {
+      var button = event.target.closest('button');
+      if (!button) return;
+      var uid = button.getAttribute('data-uid');
+      if (button.getAttribute('data-act') === 'edit') startEdit(uid);
+      if (button.getAttribute('data-act') === 'delete') removeRec(uid);
+    });
+
+    [fieldNo, fieldLogin, fieldParol, fieldId].forEach(function (el) {
+      el.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') onSave();
+      });
+    });
+
     window.addEventListener('beforeprint', render);
-    window.addEventListener('afterprint', render);
+    window.addEventListener('afterprint', function () {
+      document.body.classList.remove('printing-all');
+      document.getElementById('batch').textContent = '';
+      render();
+    });
+
+    loadRecords();
+    clearForm();
+    setSaveLabel();
+    renderList();
     render();
   </script>
 </body>

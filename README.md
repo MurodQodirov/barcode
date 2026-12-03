@@ -1,12 +1,12 @@
 # barcode
 
-Brauzerda matn yozib, yorliq qog‘ozining o‘rtasiga chop etish. Server kerak emas — `index.html` ni oching.
+Brauzerda matn yozib, qog‘oz o‘rtasiga chop etish. Ro‘yxatda No, Login, Parol va ID saqlanadi va hammasini birga chiqarish mumkin. Server kerak emas — `index.html` ni oching.
 
 ## Ishlatish
 
-1. Matnni yozing.
+1. Matnni yozing yoki ro‘yxatga No, Login, Parol, ID qo‘shing. Ro‘yxat shu brauzerda qoladi.
 2. Qog‘oz eni va bo‘yini millimetrda kiriting. Standart: 40×30. Chegara: eni 20–100, bo‘yi 15–80.
-3. **Chop etish** ni bosing.
+3. **Chop etish** — bitta matn. **Hammasini chiqarish** — ro‘yxatdagi har bir yozuv alohida yorliq.
 
 Chop etish oynasida:
 
