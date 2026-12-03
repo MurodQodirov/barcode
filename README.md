@@ -17,4 +17,4 @@ Chop etish oynasida:
 
 Chrome sahifa o‘lchamini `@page` dan oladi. Oynada boshqa qog‘oz tursa, uni yorliq o‘lchamiga almashtiring.
 
-Matn yorliqning boshidan, chap yuqoridan chiqadi.
+Matn chapdan boshlanadi va yorliq bo‘yi bo‘yicha o‘rtada turadi.
