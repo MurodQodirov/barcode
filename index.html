@@ -134,6 +134,8 @@
       overflow-wrap: anywhere;
     }
 
+    .label-text .no-line { text-align: center; }
+
     hr {
       grid-column: 1 / -1;
       margin: 4px 0 0;
@@ -556,19 +558,38 @@
       pageSize.textContent = '@page{size:' + w + 'mm ' + h + 'mm;margin:0;}';
     }
 
+    function fillLabel(inner, rec, labeled) {
+      if (labeled) {
+        inner.textContent = recordText(rec, true);
+        return inner.textContent.length > 0;
+      }
+      var any = false;
+      function line(value, center) {
+        if (!value) return;
+        any = true;
+        var row = document.createElement('div');
+        if (center) row.className = 'no-line';
+        row.textContent = value;
+        inner.appendChild(row);
+      }
+      line(rec.no, true);
+      line(rec.login, false);
+      line(rec.parol, false);
+      line(rec.ident, false);
+      return any;
+    }
+
     function printRecords(list, labeled) {
       var batch = document.getElementById('batch');
       batch.textContent = '';
       var pt = clamp(font.value, 6, 48, 14) + 'pt';
       list.forEach(function (rec) {
-        var value = recordText(rec, labeled);
-        if (!value) return;
         var label = document.createElement('div');
         label.className = 'label';
         var inner = document.createElement('div');
         inner.className = 'label-text';
         inner.style.fontSize = pt;
-        inner.textContent = value;
+        if (!fillLabel(inner, rec, labeled)) return;
         label.appendChild(inner);
         batch.appendChild(label);
       });
